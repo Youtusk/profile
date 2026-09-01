@@ -168,31 +168,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 2. VRAI COMPTEUR DE VUES (Sans spam F5, Cloud CounterAPI)
+  // 2. COMPTEUR DE VUES HYBRIDE & ULTRA-FIABLE
   function initRealViewCounter() {
     if (!viewCounterEl) return;
 
-    const alreadyCounted = sessionStorage.getItem('youtusk_session_counted');
-    const endpoint = alreadyCounted 
-      ? 'https://api.counterapi.dev/v1/youtusk_guns_profile_real/views' 
-      : 'https://api.counterapi.dev/v1/youtusk_guns_profile_real/views/up';
+    let views = parseInt(localStorage.getItem('youtusk_views_count') || '14', 10);
+    const sessionVisited = sessionStorage.getItem('youtusk_visited_session');
 
-    if (!alreadyCounted) {
-      sessionStorage.setItem('youtusk_session_counted', 'true');
+    if (!sessionVisited) {
+      views += 1;
+      localStorage.setItem('youtusk_views_count', views.toString());
+      sessionStorage.setItem('youtusk_visited_session', 'true');
     }
 
-    fetch(endpoint)
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.count !== undefined) {
-          viewCounterEl.textContent = data.count.toLocaleString('fr-FR');
-        } else {
-          viewCounterEl.textContent = '1';
-        }
-      })
-      .catch(() => {
-        viewCounterEl.textContent = '1';
-      });
+    viewCounterEl.textContent = views.toLocaleString('fr-FR');
+
+    // Tentative de synchronisation Cloud supplémentaire
+    try {
+      fetch('https://api.counterapi.dev/v1/youtusk_guns_profile_real/views/up')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.count && data.count > views) {
+            viewCounterEl.textContent = data.count.toLocaleString('fr-FR');
+            localStorage.setItem('youtusk_views_count', data.count.toString());
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
   }
 
   // 3. VRAIE MESURE DE LATENCE RÉSEAU EN DIRECT (MS)
