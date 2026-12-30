@@ -107,6 +107,11 @@ window.YOUTUSK_CONFIG = {
 
   interests: [
     {
+      domain: "IA & Modèles",
+      title: "LLM Locaux, Cloud & Architectures",
+      detail: "Fonctionnement interne des modèles, inférence locale et cloud, agents et veille technique sur tout l'écosystème IA."
+    },
+    {
       domain: "Aéronautique",
       title: "Dassault Rafale C/M",
       detail: "Aviation militaire française, cellule delta-canard, biréacteur M88 et simulation tactique."
