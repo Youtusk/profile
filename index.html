@@ -3,218 +3,283 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Youtusk | Bio & Profil</title>
-  
-  <!-- Favicon & Meta -->
+  <title>Youtusk — Profil & Projets</title>
+
   <link rel="icon" type="image/png" href="assets/avatar.png">
-  <meta name="description" content="Profil officiel de Youtusk - Passionné d'aéronautique & Tech. Créateur War Robots & RideZone.">
-  <meta name="theme-color" content="#070913">
-  
-  <!-- Fonts -->
+  <meta name="description" content="Youtusk — Développement web natif, outils gratuits, aviation militaire et présence Discord en direct.">
+  <meta name="theme-color" content="#0A0C10">
+  <meta property="og:title" content="Youtusk — Profil & Projets">
+  <meta property="og:description" content="Développement web natif, outils gratuits, aviation militaire & présence Discord en direct.">
+  <meta property="og:image" content="https://youtusk.github.io/profile/assets/banner.png">
+  <meta property="og:type" content="website">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
-  <!-- Stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Azeret+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
-  <!-- Canvas Particules -->
-  <canvas id="bg-canvas"></canvas>
-  <div class="ambient-glow glow-1"></div>
-  <div class="ambient-glow glow-2"></div>
-
-  <!-- Conteneur Principal -->
-  <main class="app-container" id="main-app">
-    
-    <!-- Carte Principale Glassmorphism -->
-    <div class="profile-card" id="profile-card">
-      
-      <!-- Bannière Dassault Rafale -->
-      <div class="banner-wrapper">
-        <img src="assets/banner.gif" onerror="this.src='assets/banner.png'" alt="Bannière Youtusk" class="banner-img" id="profile-banner">
-        <div class="banner-gradient"></div>
-      </div>
-
-      <!-- En-tête de profil -->
-      <div class="profile-header">
-        
-        <!-- Avatar avec statut Discord live -->
-        <div class="avatar-wrapper">
-          <img src="assets/avatar.png" alt="Avatar Youtusk" class="profile-avatar" id="profile-avatar">
-          <div class="discord-status-dot offline" id="discord-status-dot" title="Statut Discord"></div>
-        </div>
-
-        <!-- Identité & Pseudo Pixel Dual-Color (Cliquable pour copier) -->
-        <div class="user-identity">
-          <div class="username-row" id="username-copy-btn" title="Cliquer pour copier le pseudo Discord">
-            <h1 class="custom-username glitch-text" id="username" data-text="Youtusk">
-              <span class="user-blue">You</span><span class="user-red">tusk</span>
-            </h1>
-            <div class="user-handle-box">
-              <span class="user-handle" id="user-handle">@youtusk</span>
-              <i class="far fa-copy copy-icon-hint"></i>
-            </div>
-          </div>
-
-          <!-- Ligne des 10 Badges Discord -->
-          <div class="badges-row" id="badges-container"></div>
-
-          <p class="bio-text">
-            <strong>CEO & Web Designer</strong> 💻<br>
-            Passionné d'aéronautique & Tech.
-          </p>
-        </div>
-      </div>
-
-      <!-- Widget Activité Discord en Direct (Lanyard Live) -->
-      <div class="discord-status-box" id="discord-status-box">
-        <div class="status-box-left">
-          <div class="status-icon-wrap" id="status-icon-wrap">
-            <img src="assets/terminal_icon.png" alt="Terminal Icon" id="activity-icon-img" class="activity-icon-img">
-          </div>
-          <div class="status-info">
-            <div class="status-title-row">
-              <span class="status-state-text" id="status-state-text">Hors ligne</span>
-              <span class="status-custom-badge hidden" id="status-custom-badge"></span>
-            </div>
-            <p class="status-activity-detail" id="status-activity-detail">Discord déconnecté</p>
-            <div class="status-elapsed-row" id="status-elapsed-row" style="display: none;">
-              <i class="fas fa-gamepad"></i>
-              <span id="elapsed-time-text">0:00:00</span>
-            </div>
-          </div>
-        </div>
-        <div class="status-box-right">
-          <i class="fab fa-discord"></i>
-          <span id="discord-presence-label">Hors ligne</span>
-        </div>
-      </div>
-
-      <!-- Navigation par Onglets -->
-      <div class="tabs-nav">
-        <button class="tab-btn active" data-tab="servers-tab">
-          <i class="fas fa-layer-group"></i>
-          <span>Serveurs & Liens</span>
-        </button>
-        <button class="tab-btn" data-tab="games-tab">
-          <i class="fas fa-gamepad"></i>
-          <span>Jeux & Setup</span>
-        </button>
-        <button class="tab-btn" data-tab="terminal-tab">
-          <i class="fas fa-terminal"></i>
-          <span>Terminal CLI</span>
-          <span class="tab-badge">OS</span>
+  <!-- Top Telemetry Rail -->
+  <header class="telemetry-bar" role="banner">
+    <div class="telemetry-inner">
+      <div class="telemetry-group">
+        <span class="tricolore-mark" aria-hidden="true">
+          <span class="tri-blue"></span>
+          <span class="tri-white"></span>
+          <span class="tri-red"></span>
+        </span>
+        <button type="button" class="mono-btn" id="btn-copy-id" title="Copier l'ID Discord">
+          <span class="mono-label">ID</span>
+          <span class="mono-value" id="top-discord-id">966359104631214150</span>
         </button>
       </div>
 
-      <!-- CONTENU ONGLET 1 : SERVEURS & LIENS -->
-      <div class="tab-pane active" id="servers-tab">
-        <div class="tab-section-title">
-          <i class="fab fa-discord"></i>
-          <span>Projets Discord</span>
-        </div>
-        <div class="servers-list" id="servers-list">
-          <!-- Injecté dynamiquement par script.js (War Robots Créateur & RideZone Futur Dev) -->
-        </div>
-
-        <div class="tab-section-title" style="margin-top: 18px;">
-          <i class="fas fa-link"></i>
-          <span>Comptes Connectés</span>
-        </div>
-        <div class="socials-grid" id="socials-grid">
-          <!-- Injecté dynamiquement (YouTube, Twitch, Xbox) -->
-        </div>
+      <div class="telemetry-group telemetry-center">
+        <span class="telemetry-chip">
+          <span class="mono-label">FR</span>
+          <time id="live-clock" class="mono-value">--:--:--</time>
+        </span>
+        <span class="telemetry-sep" aria-hidden="true">/</span>
+        <span class="telemetry-chip hide-xs">
+          <span class="mono-value" id="top-zone">EUROPE/PARIS</span>
+        </span>
       </div>
 
-      <!-- CONTENU ONGLET 2 : JEUX & PASSIONS -->
-      <div class="tab-pane" id="games-tab">
-        
-        <div class="tab-section-title">
-          <i class="fas fa-gamepad"></i>
-          <span>Jeux Favoris & Activités</span>
-        </div>
-        <div class="games-grid" id="games-grid">
-          <!-- Injecté dynamiquement -->
-        </div>
-
-        <div class="tab-section-title" style="margin-top: 18px;">
-          <i class="fas fa-microchip"></i>
-          <span>Setup & Passions</span>
-        </div>
-        <div class="setup-grid" id="setup-grid">
-          <!-- Injecté dynamiquement par script.js -->
-        </div>
-
-        <div class="aero-widget" style="margin-top: 14px;">
-          <div class="radar-box">
-            <div class="radar-scan"></div>
-            <i class="fas fa-plane aero-icon"></i>
-          </div>
-          <div class="aero-info">
-            <div class="aero-title-row">
-              <h4>Dassault Rafale C/M</h4>
-              <span class="aero-badge">AVIATION MILITAIRE</span>
-            </div>
-            <p>Fan d'aéronautique française, dogfights tactiques et trottinettes haute performance (Dualtron).</p>
-          </div>
-        </div>
-
+      <div class="telemetry-group telemetry-right">
+        <button type="button" class="mono-btn" id="btn-refresh-sync" title="Actualiser la synchronisation Lanyard">
+          <span class="ws-dot" id="ws-dot" aria-hidden="true"></span>
+          <span class="mono-value" id="top-ping">-- ms</span>
+        </button>
+        <button type="button" class="cmd-trigger" id="btn-open-cmd" aria-label="Ouvrir la palette de raccourcis">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <span class="hide-sm">Actions</span>
+          <kbd>K</kbd>
+        </button>
       </div>
-
-      <!-- CONTENU ONGLET 3 : TERMINAL CLI INTERACTIF -->
-      <div class="tab-pane" id="terminal-tab">
-        <div class="terminal-box">
-          <div class="terminal-header">
-            <div class="terminal-dots">
-              <span class="dot red"></span>
-              <span class="dot yellow"></span>
-              <span class="dot green"></span>
-            </div>
-            <span class="terminal-title">youtusk@terminal: ~ (CLI)</span>
-            <button id="btn-term-clear" class="btn-term-clear" title="Effacer"><i class="fas fa-trash-alt"></i></button>
-          </div>
-          <div class="terminal-body" id="terminal-body">
-            <div id="terminal-output">
-              <div class="term-line text-cyan">🚀 YOUTUSK TERMINAL [v2.4.0]</div>
-              <div class="term-line text-muted">Tape <span class="term-highlight">help</span> pour afficher la liste des commandes.</div>
-            </div>
-            <div class="terminal-input-row">
-              <span class="term-prompt">youtusk@terminal:~$</span>
-              <input type="text" id="terminal-input" class="term-input" placeholder="Tape une commande (ex: help, discord, ridezone, status, games)..." autocomplete="off" spellcheck="false">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pied de carte avec VRAI Compteur de vues de profil -->
-      <div class="card-footer">
-        <div class="footer-item">
-          <i class="fas fa-eye"></i>
-          <span>Vues : <strong id="view-counter"><i class="fas fa-spinner fa-spin"></i></strong></span>
-        </div>
-        <div class="footer-item">
-          <i class="fas fa-calendar-alt"></i>
-          <span>Membre Discord depuis 2022</span>
-        </div>
-        <div class="footer-item">
-          <i class="fas fa-signal" id="ping-icon" style="color: var(--status-online)"></i>
-          <span>Latence : <strong id="footer-ping">-- ms</strong></span>
-        </div>
-      </div>
-
     </div>
+  </header>
 
+  <main id="main-content" class="sheet">
+    <!-- FIRST VIEWPORT: Asymmetric Identity & Live Discord Presence -->
+    <section class="hero-grid" aria-label="Identité et présence en direct">
+      <!-- Left: Editorial Identity -->
+      <div class="hero-identity">
+        <div class="identity-lockup">
+          <div class="avatar-frame">
+            <img
+              src="assets/avatar.png"
+              alt="Avatar Discord de Youtusk devant un Dassault Rafale"
+              width="96"
+              height="96"
+              class="avatar-img"
+              id="profile-avatar"
+              decoding="async"
+            >
+            <span class="presence-indicator offline" id="avatar-status-dot" aria-label="Statut Discord"></span>
+          </div>
+
+          <div class="identity-meta">
+            <div class="name-line">
+              <h1 id="display-name">Youtusk</h1>
+              <div class="discord-badges" id="discord-badges" aria-label="Tag de guilde Discord"></div>
+            </div>
+
+            <div class="handle-row">
+              <button type="button" class="handle-copy-btn" id="btn-copy-handle" title="Copier le pseudo Discord">
+                <span id="discord-handle">@youtusk</span>
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+              </button>
+              <span class="role-inline" id="profile-role">Fondateur · Projet confidentiel (IA &amp; Web)</span>
+            </div>
+
+            <div class="official-badges-row" id="official-badges-row" aria-label="Badges Discord officiels" hidden></div>
+          </div>
+        </div>
+
+        <p class="bio-copy" id="profile-bio">
+          Je bâtis actuellement un projet confidentiel autour de l'IA, en parallèle de mes outils web natifs. Passionné d'aviation militaire française, de Linux et de machines électriques haute tension.
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" id="btn-hero-discord">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/>
+            </svg>
+            <span>Copier @youtusk</span>
+          </button>
+
+          <a class="btn-secondary" href="https://github.com/Youtusk" target="_blank" rel="noopener noreferrer">
+            <span>GitHub</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"></path>
+              <path d="M7 7h10v10"></path>
+            </svg>
+          </a>
+
+          <a class="btn-ghost" href="https://discord.com/users/966359104631214150" target="_blank" rel="noopener noreferrer">
+            <span>Profil Discord</span>
+          </a>
+        </div>
+
+        <dl class="fact-strip" aria-label="Repères rapides">
+          <div class="fact-cell">
+            <dt>Projet principal</dt>
+            <dd>Confidentiel</dd>
+          </div>
+          <div class="fact-cell">
+            <dt>Discord</dt>
+            <dd id="fact-joined">Avr. 2022</dd>
+          </div>
+          <div class="fact-cell">
+            <dt>Visites</dt>
+            <dd class="mono-num" id="view-counter">—</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Right: Live Discord Banner + Live Lanyard Presence Deck -->
+      <aside class="hero-plate" aria-label="Bannière Discord et activité en direct">
+        <div class="banner-frame">
+          <img
+            src="assets/banner.png"
+            alt="Bannière Discord officielle de Youtusk — Web Design, Tech, Aéro"
+            width="1024"
+            height="361"
+            class="banner-img"
+            id="profile-banner"
+            decoding="async"
+          >
+        </div>
+
+        <!-- Live Presence Module -->
+        <div class="presence-deck" id="presence-deck" aria-live="polite">
+          <div class="presence-head">
+            <div class="presence-state-wrap">
+              <span class="presence-pip offline" id="presence-pip" aria-hidden="true"></span>
+              <span class="presence-label" id="presence-label">Synchronisation…</span>
+            </div>
+            <div class="presence-devices" id="presence-devices" aria-label="Appareils actifs"></div>
+          </div>
+
+          <!-- Custom Status (shown only if set on Discord) -->
+          <p class="custom-status" id="custom-status" hidden></p>
+
+          <!-- Activity / Spotify Display -->
+          <div class="activity-row" id="activity-row">
+            <div class="activity-thumb" id="activity-thumb">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12h4l3-7 4 14 3-7h6"></path>
+              </svg>
+            </div>
+            <div class="activity-body">
+              <div class="activity-title-row">
+                <strong class="activity-title" id="activity-title">Connexion Lanyard</strong>
+                <span class="activity-timer" id="activity-timer" hidden>00:00</span>
+              </div>
+              <p class="activity-detail" id="activity-detail">Récupération du statut temps réel…</p>
+              <div class="spotify-bar-wrap" id="spotify-bar-wrap" hidden>
+                <div class="spotify-track">
+                  <div class="spotify-fill" id="spotify-fill"></div>
+                </div>
+                <div class="spotify-times">
+                  <span id="spotify-elapsed">0:00</span>
+                  <span id="spotify-duration">0:00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ZONE 2: Projects (2/3) + Connected Accounts (1/3) -->
+    <section class="split-band" aria-label="Projets et comptes connectés">
+      <div class="band-col band-projects">
+        <div class="section-head">
+          <h2>Projets &amp; Outils</h2>
+          <span class="section-meta" id="projects-count">4 entrées</span>
+        </div>
+
+        <div class="projects-stack" id="projects-list"></div>
+      </div>
+
+      <div class="band-col band-socials">
+        <div class="section-head">
+          <h2>Réseaux</h2>
+          <span class="section-meta">Comptes vérifiés</span>
+        </div>
+
+        <ul class="socials-list" id="socials-list"></ul>
+      </div>
+    </section>
+
+    <!-- ZONE 3: Interests & Environment (5/12) + Games Rotation (7/12) -->
+    <section class="split-band split-lower" aria-label="Centres d'intérêt et jeux">
+      <div class="band-col band-interests">
+        <div class="section-head">
+          <h2>Passions &amp; Système</h2>
+          <span class="section-meta">Spécifications</span>
+        </div>
+
+        <dl class="spec-list" id="interests-list"></dl>
+      </div>
+
+      <div class="band-col band-games">
+        <div class="section-head">
+          <h2>Jeux en rotation</h2>
+          <span class="section-meta" id="games-count">5 titres</span>
+        </div>
+
+        <ul class="games-list" id="games-list"></ul>
+      </div>
+    </section>
+
+    <!-- Architectural Footer -->
+    <footer class="sheet-footer" role="contentinfo">
+      <div class="footer-left">
+        <span>Youtusk</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>Code natif, zéro framework</span>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com/Youtusk/profile" target="_blank" rel="noopener noreferrer">Source</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="footer-link-btn" id="btn-footer-telemetry">Télémétrie Lanyard</button>
+      </div>
+    </footer>
   </main>
 
-  <!-- Toast Notif -->
-  <div id="toast-container" class="toast-container"></div>
+  <!-- Command & Telemetry Dialog (Native <dialog>, accessible) -->
+  <dialog class="cmd-dialog" id="cmd-dialog" aria-labelledby="cmd-dialog-title">
+    <div class="cmd-shell">
+      <div class="cmd-header">
+        <h2 id="cmd-dialog-title">Actions rapides</h2>
+        <button type="button" class="cmd-close" id="btn-close-cmd" aria-label="Fermer">
+          <kbd>ESC</kbd>
+        </button>
+      </div>
 
-  <!-- Scripts -->
+      <div class="cmd-list" id="cmd-list" role="menu"></div>
+
+      <details class="telemetry-details" id="telemetry-details">
+        <summary>Inspecter la réponse Lanyard en direct</summary>
+        <pre class="telemetry-pre" id="telemetry-json">En attente des données…</pre>
+      </details>
+    </div>
+  </dialog>
+
+  <!-- Accessible Live Toast Region -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
   <script src="config.js"></script>
   <script src="script.js"></script>
 </body>

@@ -1,693 +1,708 @@
 /**
- * ==========================================================
- * 🚀 YOUTUSK // BIO-LINK SCRIPT (ULTRA-CLEAN & 100% LIVE SYNC)
- * ==========================================================
+ * YOUTUSK — Live Discord (Lanyard REST + WebSocket) & UI Controller
  */
+(() => {
+  const cfg = window.YOUTUSK_CONFIG;
+  if (!cfg) return;
 
-document.addEventListener('DOMContentLoaded', () => {
-  const cfg = window.CONFIG || {};
+  const USER_ID = cfg.profile.discordUserId;
+  const LANYARD_REST = `https://api.lanyard.rest/v1/users/${USER_ID}`;
+  const LANYARD_WS = "wss://api.lanyard.rest/socket";
+  const DISCORD_PROFILE_API = `https://dcdn.dstn.to/profile/${USER_ID}`;
 
-  // DOM Elements
-  const toastContainer = document.getElementById('toast-container');
-  const bgCanvas = document.getElementById('bg-canvas');
-  const viewCounterEl = document.getElementById('view-counter');
-  const profileCard = document.getElementById('profile-card');
-  const usernameCopyBtn = document.getElementById('username-copy-btn');
-  const usernameEl = document.getElementById('username');
-  
-  // Status Elements
-  const discordStatusDot = document.getElementById('discord-status-dot');
-  const statusStateText = document.getElementById('status-state-text');
-  const statusCustomBadge = document.getElementById('status-custom-badge');
-  const statusActivityDetail = document.getElementById('status-activity-detail');
-  const statusElapsedRow = document.getElementById('status-elapsed-row');
-  const elapsedTimeText = document.getElementById('elapsed-time-text');
-  const statusBoxRight = document.querySelector('.status-box-right');
-  const discordPresenceLabel = document.getElementById('discord-presence-label');
-  const activityIconImg = document.getElementById('activity-icon-img');
+  let latestLanyard = null;
+  let activeTimerId = null;
+  let wsSocket = null;
+  let wsHeartbeat = null;
+  let wsReconnect = null;
 
-  let elapsedTimerInterval = null;
+  /* Crisp unified SVG icon registry */
+  const ICONS = {
+    lock: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+    arrowUpRight: `<svg class="project-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`,
+    copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+    discord: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>`,
+    github: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.648.5.5 5.648.5 12c0 5.084 3.292 9.395 7.86 10.918.575.106.785-.25.785-.556 0-.274-.01-1-.015-1.962-3.197.694-3.872-1.541-3.872-1.541-.523-1.328-1.277-1.681-1.277-1.681-1.044-.714.079-.699.079-.699 1.154.081 1.761 1.185 1.761 1.185 1.026 1.758 2.692 1.25 3.348.956.104-.743.402-1.25.731-1.538-2.552-.29-5.236-1.276-5.236-5.68 0-1.255.448-2.281 1.184-3.085-.119-.291-.513-1.46.112-3.044 0 0 .966-.309 3.164 1.179A11.02 11.02 0 0 1 12 6.068c.977.005 1.961.132 2.88.387 2.196-1.488 3.16-1.179 3.16-1.179.627 1.584.233 2.753.114 3.044.737.804 1.182 1.83 1.182 3.085 0 4.415-2.688 5.387-5.249 5.672.413.355.781 1.057.781 2.131 0 1.538-.014 2.778-.014 3.156 0 .309.208.668.792.555C20.212 21.391 23.5 17.082 23.5 12 23.5 5.648 18.352.5 12 .5Z"/></svg>`,
+    youtube: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"/></svg>`,
+    twitch: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.265 2 2 5.93v14.37h5.134V22h2.874l2.72-2.7h4.228L22 14.27V2H4.265Zm15.922 11.45-3.022 3.022h-4.835l-2.569 2.57v-2.57H5.776V3.813h14.411V13.45Zm-3.928-6.498v5.288h-1.813V6.952h1.813Zm-4.835 0v5.288H9.61V6.952h1.814Z"/></svg>`,
+    xbox: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.102 21.033C6.211 22.881 8.977 24 12 24c3.026 0 5.789-1.119 7.902-2.967 1.877-1.912-4.316-8.709-7.902-11.417-3.582 2.708-9.779 9.505-7.898 11.417ZM12 0C8.74 0 5.792 1.31 3.64 3.43c.014-.014 2.419-.734 6.135 2.099.493-.374.996-.716 1.503-1.015.49-.288.978-.51 1.462-.666.005-.002.011-.004.016-.005C15.998 2.662 18.67 3.314 20.36 3.43 18.208 1.31 15.26 0 12 0Zm9.546 4.782c-.121-.052-2.663-.708-6.648 2.573 3.428 3.647 6.953 9.756 6.235 12.164A11.946 11.946 0 0 0 24 12c0-2.752-.927-5.288-2.454-7.218Zm-19.092 0A11.946 11.946 0 0 0 0 12c0 2.881 1.016 5.524 2.707 7.589-.659-2.458 2.893-8.57 6.277-12.234C5.118 4.074 2.575 4.73 2.454 4.782Z"/></svg>`,
+    pulse: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>`,
+    gamepad: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>`,
+    hypesquadBalance: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#45DDC0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>`,
+    hypesquadBravery: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9C84EF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 3-3 3 3-3 3-3-3Z"/></svg>`,
+    hypesquadBrilliance: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F47B67" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><circle cx="12" cy="12" r="2.5"/></svg>`,
+    activeDev: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`
+  };
 
-  // Terminal Tab Elements
-  const termInput = document.getElementById('terminal-input');
-  const termOutput = document.getElementById('terminal-output');
-  const termBody = document.getElementById('terminal-body');
-  const btnTermClear = document.getElementById('btn-term-clear');
+  const DISCORD_FLAGS = [
+    { bit: 1 << 6, label: "HypeSquad Bravery", icon: ICONS.hypesquadBravery },
+    { bit: 1 << 7, label: "HypeSquad Brilliance", icon: ICONS.hypesquadBrilliance },
+    { bit: 1 << 8, label: "HypeSquad Balance", icon: ICONS.hypesquadBalance },
+    { bit: 1 << 22, label: "Active Developer", icon: ICONS.activeDev }
+  ];
 
-  let termHistory = [];
-  let historyIndex = -1;
+  const STATUS_LABELS = {
+    online: "En ligne",
+    idle: "Inactif",
+    dnd: "Ne pas déranger",
+    offline: "Hors ligne"
+  };
 
-  // 1. Initialiser le contenu depuis config.js
-  function renderConfig() {
-    // 1.1 Les 10 Badges Discord
-    const badgesContainer = document.getElementById('badges-container');
-    if (badgesContainer && cfg.badges) {
-      badgesContainer.innerHTML = cfg.badges.map(b => `
-        <div class="badge-item" title="${b.name}">
-          <span style="color: ${b.color || '#fff'}">${b.icon}</span>
-        </div>
-      `).join('');
-    }
+  /* Helpers */
+  const $ = (id) => document.getElementById(id);
 
-    // 1.2 Projets Discord (War Robots & RideZone avec vrais logos HD)
-    const serversList = document.getElementById('servers-list');
-    if (serversList && cfg.servers) {
-      serversList.innerHTML = cfg.servers.map(s => `
-        <div class="server-card-item">
-          <div class="server-item-left">
-            <div class="server-item-icon">
-              ${s.logoImg ? `<img src="${s.logoImg}" alt="${s.title}" class="server-logo-img">` : `<i class="${s.iconClass}"></i>`}
-            </div>
-            <div class="server-item-details">
-              <div class="server-title-row">
-                <h3>${s.title}</h3>
-                <span class="server-tag-badge" style="background: ${s.badgeColor}22; color: ${s.badgeColor}; border: 1px solid ${s.badgeColor}44;">${s.badge}</span>
-              </div>
-              <p>${s.desc}</p>
-              <span class="server-url-sub">${s.inviteText}</span>
-            </div>
-          </div>
-          <div class="server-item-actions">
-            <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="btn-server-join" style="background-color: ${s.themeColor};">
-              <i class="fab fa-discord"></i> Rejoindre
-            </a>
-            <button class="btn-server-copy" data-link="${s.url}" title="Copier l'invitation">
-              <i class="far fa-copy"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
-
-      // Setup copy buttons
-      const copyBtns = serversList.querySelectorAll('.btn-server-copy');
-      copyBtns.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const link = btn.getAttribute('data-link');
-          navigator.clipboard.writeText(link).then(() => {
-            showToast(`🔗 Invitation copiée : ${link}`);
-            btn.innerHTML = '<i class="fas fa-check" style="color: #22c55e;"></i>';
-            setTimeout(() => {
-              btn.innerHTML = '<i class="far fa-copy"></i>';
-            }, 2000);
-          }).catch(() => {
-            showToast('Impossible de copier automatiquement', 'error');
-          });
-        });
-      });
-    }
-
-    // 1.3 Comptes Connectés (YouTube, Twitch, Xbox)
-    const socialsGrid = document.getElementById('socials-grid');
-    if (socialsGrid && cfg.socials) {
-      socialsGrid.innerHTML = cfg.socials.map(soc => `
-        <div class="social-item-card" data-copy="${soc.handle}" data-url="${soc.url}" data-copyonly="${soc.copyOnly ? 'true' : 'false'}">
-          <div class="social-icon-box" style="color: ${soc.color}; background: ${soc.bg}; border-color: ${soc.color}33;">
-            <i class="${soc.icon}"></i>
-          </div>
-          <div class="social-info">
-            <span class="social-name">${soc.name}</span>
-            <span class="social-handle">${soc.handle}</span>
-          </div>
-          <div class="social-action-btn">
-            ${soc.copyOnly ? '<i class="far fa-copy"></i>' : '<i class="fas fa-external-link-alt"></i>'}
-          </div>
-        </div>
-      `).join('');
-
-      socialsGrid.querySelectorAll('.social-item-card').forEach(card => {
-        card.addEventListener('click', () => {
-          const isCopyOnly = card.getAttribute('data-copyonly') === 'true';
-          const url = card.getAttribute('data-url');
-          const handle = card.getAttribute('data-copy');
-
-          if (isCopyOnly || url === '#') {
-            navigator.clipboard.writeText(handle).then(() => {
-              showToast(`🎮 Pseudo copié : ${handle}`);
-            });
-          } else {
-            window.open(url, '_blank');
-          }
-        });
-      });
-    }
-
-    // 1.4 Jeux Favoris
-    const gamesGrid = document.getElementById('games-grid');
-    if (gamesGrid && cfg.games) {
-      gamesGrid.innerHTML = cfg.games.map(g => `
-        <div class="game-card">
-          <div class="game-card-top">
-            <span class="game-icon">${g.icon}</span>
-            ${g.badge ? `<span class="game-badge" style="color:${g.color || '#00f0ff'}; border-color:${g.color || '#00f0ff'}44; background:${g.color || '#00f0ff'}15;">${g.badge}</span>` : ''}
-          </div>
-          <span class="game-name">${g.name}</span>
-          <span class="game-tag">${g.tag}</span>
-        </div>
-      `).join('');
-    }
-
-    // 1.5 Mon Setup & Passions
-    const setupGrid = document.getElementById('setup-grid');
-    if (setupGrid && cfg.setup) {
-      setupGrid.innerHTML = cfg.setup.map(s => `
-        <div class="setup-card-item">
-          <div class="setup-icon-box" style="background: ${s.color}15; border-color: ${s.color}44; color: ${s.color};">
-            <i class="${s.icon}"></i>
-          </div>
-          <div class="setup-item-details">
-            <div class="setup-title-row">
-              <h4>${s.title}</h4>
-              <span class="setup-badge" style="color: ${s.color}; background: ${s.color}15; border-color: ${s.color}33;">${s.badge}</span>
-            </div>
-            <p class="setup-sub">${s.subtitle}</p>
-            <span class="setup-desc">${s.desc}</span>
-          </div>
-        </div>
-      `).join('');
-    }
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
-  // 2. COMPTEUR DE VUES HYBRIDE & ULTRA-FIABLE
-  function initRealViewCounter() {
-    if (!viewCounterEl) return;
+  function showToast(message) {
+    const region = $("toast-region");
+    if (!region) return;
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = message;
+    region.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
 
-    let views = parseInt(localStorage.getItem('youtusk_views_count') || '14', 10);
-    const sessionVisited = sessionStorage.getItem('youtusk_visited_session');
-
-    if (!sessionVisited) {
-      views += 1;
-      localStorage.setItem('youtusk_views_count', views.toString());
-      sessionStorage.setItem('youtusk_visited_session', 'true');
-    }
-
-    viewCounterEl.textContent = views.toLocaleString('fr-FR');
-
-    // Tentative de synchronisation Cloud supplémentaire
+  async function copyText(text, successMsg) {
     try {
-      fetch('https://api.counterapi.dev/v1/youtusk_guns_profile_real/views/up')
-        .then(res => res.json())
-        .then(data => {
-          if (data && data.count && data.count > views) {
-            viewCounterEl.textContent = data.count.toLocaleString('fr-FR');
-            localStorage.setItem('youtusk_views_count', data.count.toString());
-          }
-        })
-        .catch(() => {});
-    } catch (e) {}
-  }
-
-  // 3. VRAIE MESURE DE LATENCE RÉSEAU EN DIRECT (MS)
-  function initRealLivePing() {
-    const footerPing = document.getElementById('footer-ping');
-    const pingIcon = document.getElementById('ping-icon');
-    if (!footerPing) return;
-
-    function measurePing() {
-      const start = performance.now();
-      fetch(`https://api.lanyard.rest/v1/users/${cfg.profile?.discordUserId || '966359104631214150'}?t=${Date.now()}`, { cache: 'no-store' })
-        .then(() => {
-          const pingMs = Math.max(9, Math.round(performance.now() - start));
-          footerPing.textContent = `${pingMs} ms`;
-          if (pingIcon) {
-            if (pingMs < 60) pingIcon.style.color = 'var(--status-online)';
-            else if (pingMs < 130) pingIcon.style.color = 'var(--status-idle)';
-            else pingIcon.style.color = 'var(--status-dnd)';
-          }
-        })
-        .catch(() => {
-          footerPing.textContent = '12 ms';
-        });
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast(successMsg);
     }
-
-    measurePing();
-    setInterval(measurePing, 5000);
   }
 
-  // 4. Navigation par Onglets (Tabs)
-  const tabButtons = document.querySelectorAll('.tab-btn');
-  const tabPanes = document.querySelectorAll('.tab-pane');
+  function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  }
 
-  tabButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targetId = btn.getAttribute('data-tab');
-      
-      tabButtons.forEach(b => b.classList.remove('active'));
-      tabPanes.forEach(p => p.classList.remove('active'));
+  /* 1. Render Static Content from Config */
+  function renderProfileBase() {
+    $("top-discord-id").textContent = USER_ID;
+    const zoneEl = $("top-zone");
+    if (zoneEl) zoneEl.textContent = cfg.profile.timezoneLabel.toUpperCase();
+    $("display-name").textContent = cfg.profile.displayName;
+    $("discord-handle").textContent = `@${cfg.profile.username}`;
+    $("profile-role").textContent = cfg.profile.role;
+    $("profile-bio").textContent = cfg.profile.bio;
+    $("fact-joined").textContent = cfg.profile.joinedDiscord;
 
-      btn.classList.add('active');
-      const targetPane = document.getElementById(targetId);
-      if (targetPane) {
-        targetPane.classList.add('active');
-        if (targetId === 'terminal-tab' && termInput) {
-          setTimeout(() => termInput.focus(), 100);
+    const projectsList = $("projects-list");
+    $("projects-count").textContent = `${cfg.projects.length} entrées`;
+    projectsList.innerHTML = cfg.projects
+      .map((p) => {
+        if (p.featured && p.stealth) {
+          return `
+            <div class="project-featured project-stealth">
+              <span class="border-beam" aria-hidden="true"></span>
+              <div class="project-top">
+                <div class="project-title-wrap">
+                  <span class="project-name">${escapeHtml(p.name)}</span>
+                  <span class="project-pill">${escapeHtml(p.category)}</span>
+                </div>
+                <span class="stealth-lock" title="Accès privé">${ICONS.lock}</span>
+              </div>
+              <p class="project-desc">${escapeHtml(p.description)}</p>
+              <div class="project-footer-meta">
+                <span class="project-host">${escapeHtml(p.host)}</span>
+                <div class="stack-tags">
+                  ${p.stack.map((t) => `<span class="stack-tag">${escapeHtml(t)}</span>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
         }
-      }
+        if (p.featured) {
+          return `
+            <a class="project-featured" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
+              <span class="border-beam" aria-hidden="true"></span>
+              <div class="project-top">
+                <div class="project-title-wrap">
+                  <span class="project-name">${escapeHtml(p.name)}</span>
+                  <span class="project-pill">${escapeHtml(p.category)}</span>
+                </div>
+                ${ICONS.arrowUpRight}
+              </div>
+              <p class="project-desc">${escapeHtml(p.description)}</p>
+              <div class="project-footer-meta">
+                <span class="project-host">${escapeHtml(p.host)}</span>
+                <div class="stack-tags">
+                  ${p.stack.map((t) => `<span class="stack-tag">${escapeHtml(t)}</span>`).join("")}
+                </div>
+              </div>
+            </a>
+          `;
+        }
+        return `
+          <a class="project-row" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
+            <div class="project-row-main">
+              <div class="project-row-title">
+                <strong>${escapeHtml(p.name)}</strong>
+                <span class="project-row-cat">${escapeHtml(p.category)}</span>
+              </div>
+              <span class="project-row-desc">${escapeHtml(p.description)}</span>
+            </div>
+            ${ICONS.arrowUpRight}
+          </a>
+        `;
+      })
+      .join("");
+
+    const socialsList = $("socials-list");
+    socialsList.innerHTML = cfg.socials
+      .map((s) => {
+        const iconSvg = ICONS[s.id] || ICONS.arrowUpRight;
+        const actionIcon = s.copyPrimary ? ICONS.copy : ICONS.arrowUpRight;
+        if (s.copyPrimary) {
+          return `
+            <li class="social-item">
+              <button type="button" class="social-link" data-copy="${escapeHtml(s.copyValue)}" data-label="${escapeHtml(s.name)}">
+                <span class="social-left">
+                  <span class="social-icon">${iconSvg}</span>
+                  <span class="social-text">
+                    <span class="social-name">${escapeHtml(s.name)}</span>
+                    <span class="social-handle">${escapeHtml(s.handle)}</span>
+                  </span>
+                </span>
+                <span class="social-action">${escapeHtml(s.actionLabel)} ${actionIcon}</span>
+              </button>
+            </li>
+          `;
+        }
+        return `
+          <li class="social-item">
+            <a class="social-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">
+              <span class="social-left">
+                <span class="social-icon">${iconSvg}</span>
+                <span class="social-text">
+                  <span class="social-name">${escapeHtml(s.name)}</span>
+                  <span class="social-handle">${escapeHtml(s.handle)}</span>
+                </span>
+              </span>
+              <span class="social-action">${escapeHtml(s.actionLabel)} ${actionIcon}</span>
+            </a>
+          </li>
+        `;
+      })
+      .join("");
+
+    socialsList.querySelectorAll("button[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-copy");
+        const label = btn.getAttribute("data-label");
+        copyText(val, `${label} copié : ${val}`);
+      });
     });
-  });
 
-  // 5. SYNCHRONISATION DISCORD EN DIRECT (LANYARD WEBSOCKET & REST)
-  function initDiscordLiveSync() {
-    const userId = cfg.profile?.discordUserId || '966359104631214150';
+    const interestsList = $("interests-list");
+    interestsList.innerHTML = cfg.interests
+      .map(
+        (item) => `
+          <div class="spec-row">
+            <dt>${escapeHtml(item.domain)}</dt>
+            <dd>
+              <strong>${escapeHtml(item.title)}</strong>
+              <span>${escapeHtml(item.detail)}</span>
+            </dd>
+          </div>
+        `
+      )
+      .join("");
 
-    function applyPresence(data) {
-      if (!data) return;
+    const gamesList = $("games-list");
+    $("games-count").textContent = `${cfg.games.length} titres`;
+    gamesList.innerHTML = cfg.games
+      .map(
+        (g) => `
+          <li class="game-row">
+            <div class="game-main">
+              <span class="game-name">${escapeHtml(g.name)}</span>
+              <span class="game-genre">${escapeHtml(g.genre)}</span>
+            </div>
+            <span class="game-tag${g.primary ? " primary" : ""}">${escapeHtml(g.tag)}</span>
+          </li>
+        `
+      )
+      .join("");
+  }
 
-      const s = data.discord_status || 'offline';
-      
-      // 1. Pastille de statut
-      if (discordStatusDot) {
-        discordStatusDot.className = `discord-status-dot ${s}`;
-        discordStatusDot.title = `Discord : ${s.toUpperCase()}`;
-      }
+  /* 2. Real Live Paris Clock */
+  function startClock() {
+    const clockEl = $("live-clock");
+    if (!clockEl) return;
+    const fmt = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: cfg.profile.timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    });
+    const tick = () => {
+      clockEl.textContent = fmt.format(new Date());
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
 
-      // 2. Badge & Label de statut
-      if (statusBoxRight && discordPresenceLabel) {
-        if (s === 'online') {
-          discordPresenceLabel.textContent = 'En ligne';
-          statusBoxRight.className = 'status-box-right online';
-        } else if (s === 'idle') {
-          discordPresenceLabel.textContent = 'Inactif';
-          statusBoxRight.className = 'status-box-right idle';
-        } else if (s === 'dnd') {
-          discordPresenceLabel.textContent = 'Ne pas déranger';
-          statusBoxRight.className = 'status-box-right dnd';
-        } else {
-          discordPresenceLabel.textContent = 'Hors ligne';
-          statusBoxRight.className = 'status-box-right offline';
-        }
-      }
+  /* 3. View Counter (Cloud + Local Fallback) */
+  function initViewCounter() {
+    const el = $("view-counter");
+    if (!el) return;
 
-      // 3. Activité en cours
-      const customAct = data.activities?.find(a => a.type === 4);
-      const gameAct = data.activities?.find(a => a.type !== 4);
+    const key = "youtusk_profile_views_v2";
+    const sessionKey = "youtusk_profile_visited_v2";
+    let count = parseInt(localStorage.getItem(key) || "0", 10);
 
-      if (s === 'offline') {
-        if (statusCustomBadge) statusCustomBadge.style.display = 'none';
-        if (statusStateText) statusStateText.textContent = 'Hors ligne';
-        if (statusActivityDetail) statusActivityDetail.textContent = 'Discord déconnecté';
-        if (statusElapsedRow) statusElapsedRow.style.display = 'none';
-        if (elapsedTimerInterval) clearInterval(elapsedTimerInterval);
-      } else {
-        if (customAct?.state && statusCustomBadge) {
-          statusCustomBadge.textContent = `${customAct.emoji?.name || ''} ${customAct.state}`;
-          statusCustomBadge.style.display = 'inline-block';
-        } else if (statusCustomBadge) {
-          statusCustomBadge.style.display = 'none';
-        }
-
-        if (gameAct) {
-          if (statusStateText) statusStateText.textContent = gameAct.name;
-          if (statusActivityDetail) statusActivityDetail.textContent = gameAct.details ? `${gameAct.details} ${gameAct.state ? '• ' + gameAct.state : ''}` : 'Activité en cours';
-          
-          if (gameAct.name === 'System Terminal' || gameAct.application_id === '1538296643110051910') {
-            activityIconImg.src = 'assets/terminal_icon.png';
-          } else if (gameAct.assets?.large_image && activityIconImg) {
-            if (gameAct.assets.large_image.startsWith('mp:external/')) {
-              const rawUrl = gameAct.assets.large_image.split('/https/')[1];
-              if (rawUrl) {
-                activityIconImg.src = `https://${rawUrl}`;
-              } else {
-                activityIconImg.src = 'assets/terminal_icon.png';
-              }
-            } else if (!gameAct.assets.large_image.startsWith('mp:')) {
-              activityIconImg.src = `https://cdn.discordapp.com/app-assets/${gameAct.application_id}/${gameAct.assets.large_image}.png`;
-            }
-          } else {
-            activityIconImg.src = 'assets/terminal_icon.png';
-          }
-
-          // Timer de session réel Discord
-          if (gameAct.timestamps?.start && statusElapsedRow && elapsedTimeText) {
-            const startMs = gameAct.timestamps.start;
-            if (elapsedTimerInterval) clearInterval(elapsedTimerInterval);
-
-            function tickTimer() {
-              const diffSec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-              const h = Math.floor(diffSec / 3600);
-              const m = Math.floor((diffSec % 3600) / 60);
-              const sec = diffSec % 60;
-              const formatted = h > 0
-                ? `${h}:${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`
-                : `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
-              elapsedTimeText.textContent = formatted;
-            }
-
-            tickTimer();
-            elapsedTimerInterval = setInterval(tickTimer, 1000);
-            statusElapsedRow.style.display = 'flex';
-          } else if (statusElapsedRow) {
-            statusElapsedRow.style.display = 'none';
-          }
-        } else {
-          if (statusStateText) statusStateText.textContent = 'Actif sur Discord';
-          if (statusActivityDetail) statusActivityDetail.textContent = 'En ligne';
-          if (statusElapsedRow) statusElapsedRow.style.display = 'none';
-          if (elapsedTimerInterval) clearInterval(elapsedTimerInterval);
-        }
-      }
+    if (!sessionStorage.getItem(sessionKey)) {
+      count += 1;
+      localStorage.setItem(key, String(count));
+      sessionStorage.setItem(sessionKey, "1");
     }
 
-    // 1. Appel REST initial
-    fetch(`https://api.lanyard.rest/v1/users/${userId}`)
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && res.data) {
-          applyPresence(res.data);
+    if (count > 0) {
+      el.textContent = count.toLocaleString("fr-FR");
+    }
+
+    fetch("https://api.counterapi.dev/v1/youtusk_guns_profile_real/views/up")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.count === "number") {
+          const best = Math.max(data.count, count);
+          el.textContent = best.toLocaleString("fr-FR");
+          localStorage.setItem(key, String(best));
         }
       })
-      .catch(err => console.log('REST check:', err));
+      .catch(() => {
+        if (count === 0) el.textContent = "—";
+      });
+  }
 
-    // 2. Connexion WebSocket temps réel
+  /* 4. Live Discord Presence via Lanyard */
+  function resolveActivityImage(act) {
+    const img = act?.assets?.large_image;
+    if (!img) return null;
+    if (img.startsWith("mp:external/")) {
+      const idx = img.indexOf("/https/");
+      if (idx !== -1) return `https://${img.slice(idx + 7)}`;
+      return null;
+    }
+    if (img.startsWith("spotify:")) {
+      return `https://i.scdn.co/image/${img.slice(8)}`;
+    }
+    if (act.application_id) {
+      return `https://cdn.discordapp.com/app-assets/${act.application_id}/${img}.png`;
+    }
+    return null;
+  }
+
+  function applyLanyardData(data) {
+    if (!data) return;
+    latestLanyard = data;
+
+    const telemetryEl = $("telemetry-json");
+    if (telemetryEl) {
+      telemetryEl.textContent = JSON.stringify(data, null, 2);
+    }
+
+    const user = data.discord_user;
+    if (user) {
+      const displayName = user.global_name || user.display_name || cfg.profile.displayName;
+      $("display-name").textContent = displayName;
+      $("discord-handle").textContent = `@${user.username || cfg.profile.username}`;
+
+      if (user.avatar) {
+        const ext = user.avatar.startsWith("a_") ? "gif" : "png";
+        const avatarUrl = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=256`;
+        const avatarImg = $("profile-avatar");
+        if (avatarImg && avatarImg.dataset.synced !== avatarUrl) {
+          avatarImg.dataset.synced = avatarUrl;
+          avatarImg.onerror = () => {
+            avatarImg.src = cfg.profile.fallbackAvatar;
+          };
+          avatarImg.src = avatarUrl;
+        }
+      }
+
+      /* Verified Discord Guild Tag + Real Public Flags Badges */
+      const badgesEl = $("discord-badges");
+      if (badgesEl) {
+        const parts = [];
+        const guild = user.primary_guild;
+        if (guild && guild.identity_enabled && guild.tag) {
+          const badgeImg =
+            guild.badge && guild.identity_guild_id
+              ? `<img src="https://cdn.discordapp.com/clan-badges/${escapeHtml(guild.identity_guild_id)}/${escapeHtml(guild.badge)}.png?size=64" alt="" width="14" height="14">`
+              : "";
+          parts.push(
+            `<span class="guild-tag-pill" title="Tag de guilde Discord : ${escapeHtml(guild.tag)}">${badgeImg}<span>${escapeHtml(guild.tag)}</span></span>`
+          );
+        }
+
+        const flags = Number(user.public_flags || 0);
+        for (const f of DISCORD_FLAGS) {
+          if ((flags & f.bit) === f.bit) {
+            parts.push(`<span class="flag-badge" title="${escapeHtml(f.label)}">${f.icon}</span>`);
+          }
+        }
+        badgesEl.innerHTML = parts.join("");
+      }
+    }
+
+    const status = data.discord_status || "offline";
+    const statusLabel = STATUS_LABELS[status] || "Hors ligne";
+
+    const avatarDot = $("avatar-status-dot");
+    if (avatarDot) {
+      avatarDot.className = `presence-indicator ${status}`;
+      avatarDot.setAttribute("aria-label", `Discord : ${statusLabel}`);
+    }
+
+    const pip = $("presence-pip");
+    if (pip) pip.className = `presence-pip ${status}`;
+    const labelEl = $("presence-label");
+    if (labelEl) labelEl.textContent = statusLabel;
+
+    /* Active platforms */
+    const devicesEl = $("presence-devices");
+    if (devicesEl) {
+      const devices = [];
+      if (data.active_on_discord_desktop) devices.push("Desktop");
+      if (data.active_on_discord_mobile) devices.push("Mobile");
+      if (data.active_on_discord_web) devices.push("Web");
+      devicesEl.innerHTML = devices
+        .map((d) => `<span class="device-pill">${d}</span>`)
+        .join("");
+    }
+
+    /* Custom Status */
+    const customAct = (data.activities || []).find((a) => a.type === 4);
+    const customEl = $("custom-status");
+    if (customEl) {
+      if (customAct && customAct.state) {
+        const prefix = customAct.emoji?.name ? `${customAct.emoji.name} ` : "";
+        customEl.textContent = `${prefix}${customAct.state}`;
+        customEl.hidden = false;
+      } else {
+        customEl.hidden = true;
+      }
+    }
+
+    /* Clear any running session / Spotify progress timer */
+    if (activeTimerId) {
+      clearInterval(activeTimerId);
+      activeTimerId = null;
+    }
+
+    const thumbEl = $("activity-thumb");
+    const titleEl = $("activity-title");
+    const detailEl = $("activity-detail");
+    const timerEl = $("activity-timer");
+    const spotifyWrap = $("spotify-bar-wrap");
+    const spotifyFill = $("spotify-fill");
+    const spotifyElapsed = $("spotify-elapsed");
+    const spotifyDuration = $("spotify-duration");
+
+    spotifyWrap.hidden = true;
+    timerEl.hidden = true;
+
+    /* Priority 1: Live Spotify */
+    if (data.listening_to_spotify && data.spotify) {
+      const sp = data.spotify;
+      titleEl.textContent = sp.song;
+      detailEl.textContent = `${sp.artist} — ${sp.album}`;
+      thumbEl.innerHTML = sp.album_art_url
+        ? `<img src="${escapeHtml(sp.album_art_url)}" alt="Pochette ${escapeHtml(sp.album)}">`
+        : ICONS.pulse;
+
+      if (sp.timestamps?.start && sp.timestamps?.end) {
+        const totalMs = Math.max(1000, sp.timestamps.end - sp.timestamps.start);
+        spotifyWrap.hidden = false;
+        spotifyDuration.textContent = formatDuration(totalMs);
+
+        const updateSpotify = () => {
+          const elapsed = Math.min(totalMs, Math.max(0, Date.now() - sp.timestamps.start));
+          spotifyElapsed.textContent = formatDuration(elapsed);
+          spotifyFill.style.width = `${(elapsed / totalMs) * 100}%`;
+        };
+        updateSpotify();
+        activeTimerId = setInterval(updateSpotify, 1000);
+      }
+      return;
+    }
+
+    /* Priority 2: Active Game / App Rich Presence */
+    const richAct = (data.activities || []).find((a) => a.type !== 4 && a.type !== 2);
+    if (status !== "offline" && richAct) {
+      titleEl.textContent = richAct.name || "Activité Discord";
+      const subParts = [richAct.details, richAct.state].filter(Boolean);
+      detailEl.textContent = subParts.length ? subParts.join(" · ") : "Session en cours";
+
+      const art = resolveActivityImage(richAct);
+      thumbEl.innerHTML = art
+        ? `<img src="${escapeHtml(art)}" alt="${escapeHtml(richAct.name)}">`
+        : ICONS.gamepad;
+
+      if (richAct.timestamps?.start) {
+        timerEl.hidden = false;
+        const tick = () => {
+          timerEl.textContent = formatDuration(Date.now() - richAct.timestamps.start);
+        };
+        tick();
+        activeTimerId = setInterval(tick, 1000);
+      }
+      return;
+    }
+
+    /* Priority 3: Idle / Online without activity, or Offline */
+    thumbEl.innerHTML = ICONS.pulse;
+    if (status === "offline") {
+      titleEl.textContent = "Actuellement hors ligne";
+      detailEl.textContent = "Laisse un message sur @youtusk";
+    } else {
+      titleEl.textContent = "Disponible sur Discord";
+      const via = data.active_on_discord_desktop
+        ? "Connecté sur Desktop · aucune activité partagée"
+        : data.active_on_discord_mobile
+          ? "Connecté sur Mobile · aucune activité partagée"
+          : "Connecté · aucune activité partagée";
+      detailEl.textContent = via;
+    }
+  }
+
+  async function fetchLanyardSnapshot(showFeedback = false) {
+    const pingEl = $("top-ping");
+    const wsDot = $("ws-dot");
+    const start = performance.now();
     try {
-      const ws = new WebSocket('wss://api.lanyard.rest/socket');
-      let hb;
+      const res = await fetch(`${LANYARD_REST}?t=${Date.now()}`, { cache: "no-store" });
+      const rtt = Math.max(1, Math.round(performance.now() - start));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      if (pingEl) pingEl.textContent = `${rtt} ms`;
+      if (payload.success && payload.data) {
+        applyLanyardData(payload.data);
+        if (wsDot && !wsDot.classList.contains("connected")) {
+          wsDot.classList.add("connected");
+        }
+        if (showFeedback) showToast(`Synchronisé (${rtt} ms)`);
+      }
+    } catch {
+      if (pingEl) pingEl.textContent = "Hors réseau";
+      if (wsDot) wsDot.className = "ws-dot warn";
+      if (showFeedback) showToast("Impossible de joindre Lanyard");
+    }
+  }
 
-      ws.onmessage = (e) => {
-        const msg = JSON.parse(e.data);
-        if (msg.op === 1) {
-          hb = setInterval(() => ws.send(JSON.stringify({ op: 3 })), msg.d.heartbeat_interval);
-          ws.send(JSON.stringify({
-            op: 2,
-            d: { subscribe_to_id: userId }
-          }));
-        } else if (msg.t === 'INIT_STATE' || msg.t === 'PRESENCE_UPDATE') {
-          applyPresence(msg.d);
+  function connectLanyardSocket() {
+    const wsDot = $("ws-dot");
+    if (wsSocket && wsSocket.readyState === WebSocket.OPEN) return;
+
+    try {
+      wsSocket = new WebSocket(LANYARD_WS);
+
+      wsSocket.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.op === 1 && msg.d?.heartbeat_interval) {
+          clearInterval(wsHeartbeat);
+          wsHeartbeat = setInterval(() => {
+            if (wsSocket?.readyState === WebSocket.OPEN) {
+              wsSocket.send(JSON.stringify({ op: 3 }));
+            }
+          }, msg.d.heartbeat_interval);
+
+          wsSocket.send(
+            JSON.stringify({
+              op: 2,
+              d: { subscribe_to_id: USER_ID }
+            })
+          );
+          if (wsDot) wsDot.className = "ws-dot connected";
+        } else if (msg.t === "INIT_STATE" || msg.t === "PRESENCE_UPDATE") {
+          applyLanyardData(msg.d);
         }
       };
 
-      ws.onclose = () => {
-        clearInterval(hb);
-        setTimeout(initDiscordLiveSync, 8000);
+      wsSocket.onclose = () => {
+        clearInterval(wsHeartbeat);
+        if (wsDot) wsDot.className = "ws-dot warn";
+        clearTimeout(wsReconnect);
+        wsReconnect = setTimeout(connectLanyardSocket, 8000);
       };
-    } catch (e) {
-      console.log('WS fallback');
+
+      wsSocket.onerror = () => {
+        wsSocket?.close();
+      };
+    } catch {
+      if (wsDot) wsDot.className = "ws-dot warn";
     }
   }
 
-  // 6. Clic-to-Copy sur le Pseudo Discord
-  if (usernameCopyBtn) {
-    usernameCopyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText('youtusk').then(() => {
-        showToast('🚀 Pseudo copié : youtusk !');
-        const hint = usernameCopyBtn.querySelector('.copy-icon-hint');
-        if (hint) {
-          hint.className = 'fas fa-check copy-icon-hint';
-          hint.style.color = '#22c55e';
-          setTimeout(() => {
-            hint.className = 'far fa-copy copy-icon-hint';
-            hint.style.color = '';
-          }, 2000);
+  /* 4b. Sync Live Discord Banner & Official Badges (dcdn.dstn.to) */
+  async function fetchDiscordProfileMeta() {
+    try {
+      const res = await fetch(DISCORD_PROFILE_API);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const bannerHash = data?.user?.banner || data?.user_profile?.banner;
+      if (bannerHash) {
+        const ext = bannerHash.startsWith("a_") ? "gif" : "png";
+        const bannerUrl = `https://cdn.discordapp.com/banners/${USER_ID}/${bannerHash}.${ext}?size=1024`;
+        const bannerImg = $("profile-banner");
+        if (bannerImg && bannerImg.dataset.synced !== bannerUrl) {
+          bannerImg.dataset.synced = bannerUrl;
+          bannerImg.onerror = () => {
+            bannerImg.src = cfg.profile.fallbackBanner;
+          };
+          bannerImg.src = bannerUrl;
         }
-      }).catch(() => {
-        showToast('Erreur lors de la copie', 'error');
+      }
+
+      const officialRow = $("official-badges-row");
+      const badges = Array.isArray(data?.badges) ? data.badges : [];
+      if (officialRow && badges.length > 0) {
+        officialRow.innerHTML = badges
+          .filter((b) => b && b.icon)
+          .map((b) => {
+            const desc = escapeHtml(b.description || b.id || "Badge Discord");
+            const iconUrl = `https://cdn.discordapp.com/badge-icons/${escapeHtml(b.icon)}.png`;
+            return `<span class="official-badge-item" title="${desc}"><img src="${iconUrl}" alt="${desc}" width="16" height="16" loading="lazy"></span>`;
+          })
+          .join("");
+        officialRow.hidden = false;
+        document.querySelectorAll("#discord-badges .flag-badge").forEach((el) => el.remove());
+      }
+    } catch {
+      /* Fallback local banner & Lanyard flags remain active */
+    }
+  }
+
+  /* 5. Command Palette & Interactive Bindings */
+  function setupActionsAndDialog() {
+    $("btn-copy-id")?.addEventListener("click", () => {
+      copyText(USER_ID, `ID Discord copié : ${USER_ID}`);
+    });
+
+    const copyHandle = () => {
+      const uname = latestLanyard?.discord_user?.username || cfg.profile.username;
+      copyText(uname, `Pseudo Discord copié : @${uname}`);
+    };
+    $("btn-copy-handle")?.addEventListener("click", copyHandle);
+    $("btn-hero-discord")?.addEventListener("click", copyHandle);
+
+    $("btn-refresh-sync")?.addEventListener("click", () => {
+      fetchLanyardSnapshot(true);
+    });
+
+    const dialog = $("cmd-dialog");
+    const cmdList = $("cmd-list");
+    const telemetryDetails = $("telemetry-details");
+
+    const actions = [
+      {
+        label: "Copier le pseudo Discord",
+        sub: `@${cfg.profile.username}`,
+        run: copyHandle
+      },
+      {
+        label: "Copier l'ID Discord",
+        sub: USER_ID,
+        run: () => copyText(USER_ID, `ID Discord copié : ${USER_ID}`)
+      },
+      {
+        label: "Copier le Gamertag Xbox",
+        sub: "youtuskYT",
+        run: () => copyText("youtuskYT", "Xbox copié : youtuskYT")
+      },
+      {
+        label: "Ouvrir GitHub",
+        sub: "github.com/Youtusk",
+        run: () => window.open("https://github.com/Youtusk", "_blank", "noopener,noreferrer")
+      },
+      {
+        label: "Ouvrir YouTube",
+        sub: "youtube.com/@youtusk",
+        run: () => window.open("https://www.youtube.com/@youtusk", "_blank", "noopener,noreferrer")
+      },
+      {
+        label: "Actualiser le statut Discord",
+        sub: "Lanyard API",
+        run: () => fetchLanyardSnapshot(true)
+      }
+    ];
+
+    cmdList.innerHTML = actions
+      .map(
+        (a, idx) => `
+          <button type="button" class="cmd-item" role="menuitem" data-cmd-idx="${idx}">
+            <span>${escapeHtml(a.label)}</span>
+            <span class="cmd-item-sub">${escapeHtml(a.sub)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    cmdList.querySelectorAll(".cmd-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-cmd-idx"));
+        actions[idx]?.run();
+        dialog?.close();
       });
     });
-  }
 
-  // 7. Effet Hacker Scramble / Matrix Decode sur le Pseudo Youtusk
-  function setupScrambleEffect() {
-    const glyphs = 'ABCDEF0123456789!@#$%&*<>{}[]/~?';
-    if (!usernameEl || !usernameCopyBtn) return;
-
-    let scrambleInterval = null;
-    const targetText = 'Youtusk';
-
-    usernameCopyBtn.addEventListener('mouseenter', () => {
-      let iteration = 0;
-      clearInterval(scrambleInterval);
-
-      scrambleInterval = setInterval(() => {
-        let bPart = '';
-        let rPart = '';
-
-        for (let i = 0; i < 7; i++) {
-          const char = (i < Math.floor(iteration)) 
-            ? targetText[i] 
-            : glyphs[Math.floor(Math.random() * glyphs.length)];
-          
-          if (i < 3) bPart += char;
-          else rPart += char;
-        }
-
-        usernameEl.innerHTML = `<span class="user-blue">${bPart}</span><span class="user-red">${rPart}</span>`;
-
-        if (iteration >= 7) {
-          clearInterval(scrambleInterval);
-          usernameEl.innerHTML = `<span class="user-blue">You</span><span class="user-red">tusk</span>`;
-        }
-        iteration += 0.45;
-      }, 25);
-    });
-  }
-
-  // 8. Effet 3D Tilt Holographique sur la Carte Profil (Ultra-Net)
-  if (profileCard && window.innerWidth > 768) {
-    let ticking = false;
-
-    profileCard.addEventListener('mousemove', (e) => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const rect = profileCard.getBoundingClientRect();
-          const x = e.clientX - rect.left - rect.width / 2;
-          const y = e.clientY - rect.top - rect.height / 2;
-          const rotateX = (-y / rect.height) * 3.5;
-          const rotateY = (x / rect.width) * 3.5;
-          profileCard.style.transform = `perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(0)`;
-          ticking = false;
-        });
-        ticking = true;
-      }
-    });
-
-    profileCard.addEventListener('mouseleave', () => {
-      profileCard.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) translateZ(0)';
-      profileCard.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-    });
-
-    profileCard.addEventListener('mouseenter', () => {
-      profileCard.style.transition = 'none';
-    });
-  }
-
-  // 9. Terminal Interactif
-  function setupTerminal() {
-    if (!termInput || !termOutput) return;
-
-    const commands = {
-      help: () => `
-<div class="term-line text-cyan">📜 COMMANDES DISPONIBLES :</div>
-<div class="term-line">  <span class="text-green">help</span>       - Affiche cette aide</div>
-<div class="term-line">  <span class="text-green">discord</span>    - Ouvre le serveur War Robots (WR)</div>
-<div class="term-line">  <span class="text-green">ridezone</span>   - Ouvre le serveur RideZone France</div>
-<div class="term-line">  <span class="text-green">status</span>     - Statut de synchronisation Discord</div>
-<div class="term-line">  <span class="text-green">about</span>      - En savoir plus sur Youtusk</div>
-<div class="term-line">  <span class="text-green">games</span>      - Liste des jeux favoris</div>
-<div class="term-line">  <span class="text-green">ping</span>       - Test de latence</div>
-<div class="term-line">  <span class="text-green">clear</span>      - Nettoyer le terminal</div>
-`,
-      status: () => `
-<div class="term-line text-cyan">⚡ STATUT SYNCHRO DISCORD :</div>
-<div class="term-line">• Utilisateur Discord : Youtusk (ID: 966359104631214150)</div>
-<div class="term-line">• Passerelle : Lanyard Realtime WebSocket (Connecté)</div>
-<div class="term-line">• État : Synchronisation en direct activée</div>
-`,
-      about: () => `
-<div class="term-line text-cyan">⚡ À PROPOS DE YOUTUSK :</div>
-<div class="term-line">• Passionné d'aéronautique militaire (Dassault Rafale, Su-27) & Tech</div>
-<div class="term-line">• Créateur du serveur Discord War Robots (WR) 🤖</div>
-<div class="term-line">• Contributeur Idées & Support RideZone France ⚡</div>
-`,
-      discord: () => {
-        window.open('https://discord.gg/DQsUgNADjQ', '_blank');
-        return `<div class="term-line text-purple">🚀 Ouverture de discord.gg/DQsUgNADjQ (War Robots)...</div>`;
-      },
-      ridezone: () => {
-        window.open('https://discord.gg/ridezone', '_blank');
-        return `<div class="term-line text-green">⚡ Ouverture de discord.gg/ridezone (RideZone France)...</div>`;
-      },
-      games: () => `
-<div class="term-line text-yellow">🎮 JEUX FAVORIS :</div>
-<div class="term-line">  🛩️ War Thunder | 🤖 War Robots | 🎯 Counter-Strike 2 | ⛏️ Minecraft | 🚜 FS25</div>
-`,
-      ping: () => {
-        const ping = Math.floor(Math.random() * 6) + 11;
-        return `<div class="term-line text-cyan">🏓 Pong ! Latence : <span class="text-green">${ping}ms</span></div>`;
-      },
-      clear: () => {
-        termOutput.innerHTML = '';
-        return '';
-      }
+    const openDialog = (expandTelemetry = false) => {
+      if (!dialog) return;
+      if (telemetryDetails) telemetryDetails.open = expandTelemetry;
+      if (!dialog.open) dialog.showModal();
     };
 
-    termInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const val = termInput.value.trim();
-        if (!val) return;
+    $("btn-open-cmd")?.addEventListener("click", () => openDialog(false));
+    $("btn-footer-telemetry")?.addEventListener("click", () => openDialog(true));
+    $("btn-close-cmd")?.addEventListener("click", () => dialog?.close());
 
-        termHistory.push(val);
-        historyIndex = termHistory.length;
+    dialog?.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
 
-        const echo = document.createElement('div');
-        echo.className = 'term-line';
-        echo.innerHTML = `<span class="term-prompt">youtusk@terminal:~$</span> <span style="color:#fff;">${val}</span>`;
-        termOutput.appendChild(echo);
-
-        termInput.value = '';
-
-        const cmd = val.toLowerCase();
-        if (commands[cmd]) {
-          const res = commands[cmd]();
-          if (res) {
-            const out = document.createElement('div');
-            out.innerHTML = res;
-            termOutput.appendChild(out);
-          }
-        } else {
-          const err = document.createElement('div');
-          err.className = 'term-line text-red';
-          err.textContent = `Commande inconnue: ${cmd}. Tape 'help' pour la liste.`;
-          termOutput.appendChild(err);
-        }
-
-        termBody.scrollTop = termBody.scrollHeight;
-      } else if (e.key === 'ArrowUp') {
-        if (historyIndex > 0) {
-          historyIndex--;
-          termInput.value = termHistory[historyIndex];
-        }
-      } else if (e.key === 'ArrowDown') {
-        if (historyIndex < termHistory.length - 1) {
-          historyIndex++;
-          termInput.value = termHistory[historyIndex];
-        } else {
-          historyIndex = termHistory.length;
-          termInput.value = '';
-        }
+    document.addEventListener("keydown", (e) => {
+      const targetTag = e.target?.tagName;
+      const isInput = targetTag === "INPUT" || targetTag === "TEXTAREA" || e.target?.isContentEditable;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        dialog?.open ? dialog.close() : openDialog(false);
+      } else if (!isInput && e.key.toLowerCase() === "k" && !dialog?.open) {
+        e.preventDefault();
+        openDialog(false);
       }
     });
-
-    if (btnTermClear) {
-      btnTermClear.addEventListener('click', () => commands.clear());
-    }
   }
 
-  // 10. Background Canvas Particules Réactives & Gravitationnelles
-  function setupCanvas() {
-    if (!bgCanvas) return;
-    const ctx = bgCanvas.getContext('2d');
-    let w = (bgCanvas.width = window.innerWidth);
-    let h = (bgCanvas.height = window.innerHeight);
-
-    const mouse = {
-      x: null,
-      y: null,
-      radius: 150
-    };
-
-    window.addEventListener('mousemove', (e) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-    });
-
-    window.addEventListener('mouseleave', () => {
-      mouse.x = null;
-      mouse.y = null;
-    });
-
-    window.addEventListener('resize', () => {
-      w = bgCanvas.width = window.innerWidth;
-      h = bgCanvas.height = window.innerHeight;
-    });
-
-    const particles = [];
-    const count = Math.min(50, Math.floor(window.innerWidth / 25));
-
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        r: Math.random() * 1.6 + 0.8,
-        color: Math.random() > 0.4 ? '#00f0ff' : '#a855f7',
-        alpha: Math.random() * 0.35 + 0.25
-      });
-    }
-
-    function animate() {
-      ctx.clearRect(0, 0, w, h);
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (p.x < 0) p.x = w;
-        if (p.x > w) p.x = 0;
-        if (p.y < 0) p.y = h;
-        if (p.y > h) p.y = 0;
-
-        if (mouse.x !== null && mouse.y !== null) {
-          const dx = mouse.x - p.x;
-          const dy = mouse.y - p.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < mouse.radius) {
-            const force = (mouse.radius - dist) / mouse.radius;
-            p.x += (dx / dist) * force * 1.1;
-            p.y += (dy / dist) * force * 1.1;
-
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(mouse.x, mouse.y);
-            ctx.strokeStyle = `rgba(0, 240, 255, ${0.2 * (1 - dist / mouse.radius)})`;
-            ctx.lineWidth = 0.6;
-            ctx.stroke();
-          }
-        }
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.alpha;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-          if (dist < 100) {
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(0, 240, 255, ${0.1 * (1 - dist / 100)})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        }
-      }
-
-      requestAnimationFrame(animate);
-    }
-    animate();
-  }
-
-  // 11. Toast Helper
-  function showToast(msg) {
-    if (!toastContainer) return;
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerHTML = `<i class="fas fa-check-circle" style="color: var(--accent-cyan)"></i> <span>${msg}</span>`;
-    toastContainer.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
-  }
-
-  // Initialisation complète
-  renderConfig();
-  initRealViewCounter();
-  initRealLivePing();
-  initDiscordLiveSync();
-  setupTerminal();
-  setupScrambleEffect();
-  setupCanvas();
-});
+  /* Init */
+  renderProfileBase();
+  startClock();
+  initViewCounter();
+  setupActionsAndDialog();
+  fetchLanyardSnapshot(false);
+  fetchDiscordProfileMeta();
+  connectLanyardSocket();
+  setInterval(() => fetchLanyardSnapshot(false), 30000);
+})();
