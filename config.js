@@ -153,15 +153,21 @@ window.YOUTUSK_CONFIG = {
       primary: false
     },
     {
-      name: "Farming Simulator 25",
-      genre: "Gestion Agricole",
-      tag: "Détente",
-      primary: false
-    },
-    {
       name: "Lethal Company",
       genre: "Expéditions Co-op",
       tag: "Co-op",
+      primary: false
+    },
+    {
+      name: "Roblox",
+      genre: "Expériences & Multi",
+      tag: "Multi",
+      primary: false
+    },
+    {
+      name: "Fortnite",
+      genre: "Battle Royale",
+      tag: "Action",
       primary: false
     }
   ]
