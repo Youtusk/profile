@@ -117,6 +117,11 @@ window.YOUTUSK_CONFIG = {
       detail: "Trottinettes électriques haute tension, couple instantané et conduite sportive."
     },
     {
+      domain: "Endurance",
+      title: "Course, Cardio & Exploration",
+      detail: "Course à pied, entraînement cardio et exploration en extérieur — discipline individuelle, endurance et terrain."
+    },
+    {
       domain: "Environnement",
       title: "Arch Linux & Code Natif",
       detail: "Système minimaliste, scripting Python, web pur HTML/CSS/JS sans dépendances lourdes."
